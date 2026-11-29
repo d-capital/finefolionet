@@ -7,8 +7,6 @@ public class TradingViewQuote
     public decimal? Close { get; set; }
     public decimal? MarketCapBasic { get; set; }
     public long? TotalSharesOutstandingFundamental { get; set; }
-    public string? Sector { get; set; }
-    public string? Industry { get; set; }
     public decimal? EarningsPerShareBasicTtm { get; set; }
     public decimal? Beta { get; set; }
     public decimal? PriceEarningsTtm { get; set; }
