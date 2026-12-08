@@ -504,4 +504,16 @@ public class ValuationRepository : IValuationRepository
         await conn.ExecuteAsync(sql, new { assetId, year, value });
     }
 
+    public async Task UpsertPriceEarningsAsync(int assetId, int year, double value)
+    {
+        await using var conn = new NpgsqlConnection(_connectionString);
+        const string sql = @"
+            INSERT INTO price_earnings (asset_id, year, value)
+            VALUES (@assetId, @year, @value)
+            ON CONFLICT (asset_id, year)
+            DO UPDATE SET value = EXCLUDED.value;";
+
+        await conn.ExecuteAsync(sql, new { assetId, year, value });
+    }
+
 }
