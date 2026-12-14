@@ -80,3 +80,32 @@ Authorization: Bearer {{apiToken}}
 
 ### Get the ten newest visible articles
 GET {{baseUrl}}/article/top
+
+### Get the generated sitemap XML
+GET {{baseUrl}}/sitemap.xml
+
+### Get all sitemap entries
+GET {{baseUrl}}/sitemap
+
+### Get a sitemap entry by ID
+GET {{baseUrl}}/sitemap/1
+
+### Create a sitemap entry
+POST {{baseUrl}}/sitemap
+Content-Type: application/json
+Authorization: Bearer {{apiToken}}
+
+{
+  "loc": "https://valestor.com/market-outlook",
+  "lastModified": "2026-11-17T00:00:00Z"
+}
+
+### Replace a sitemap entry by ID
+PUT {{baseUrl}}/sitemap/1
+Content-Type: application/json
+Authorization: Bearer {{apiToken}}
+
+{
+  "loc": "https://valestor.com/market-outlook",
+  "lastModified": "2026-11-18T00:00:00Z"
+}
