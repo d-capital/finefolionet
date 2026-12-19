@@ -1,5 +1,6 @@
 using Dapper;
 using Finefolio.ValuationApi.Models;
+using Finefolio.ValuationApi.Services;
 using Npgsql;
 
 namespace Finefolio.ValuationApi.Repositories;
@@ -35,6 +36,8 @@ public sealed class ArticleRepository : IArticleRepository
         CancellationToken cancellationToken)
     {
         await using var conn = new NpgsqlConnection(_connectionString);
+        await conn.OpenAsync(cancellationToken);
+        await using var transaction = await conn.BeginTransactionAsync(cancellationToken);
         const string sql = """
             INSERT INTO article (
                 url_name, language, title, excerpt, meta_title, meta_description, content, published_at, is_hidden
@@ -46,11 +49,35 @@ public sealed class ArticleRepository : IArticleRepository
                       published_at, is_hidden, created_at, last_updated_at;
             """;
 
-        return await conn.QuerySingleAsync<ArticleDto>(
+        var article = await conn.QuerySingleAsync<ArticleDto>(
             new CommandDefinition(
                 sql,
                 request,
+                transaction,
                 cancellationToken: cancellationToken));
+
+        if (article.IsHidden is not true)
+        {
+            const string sitemapSql = """
+                INSERT INTO sitemap_entry (loc, last_modified)
+                VALUES (@Loc, @LastModified)
+                ON CONFLICT (loc) DO UPDATE
+                SET last_modified = EXCLUDED.last_modified;
+                """;
+
+            await conn.ExecuteAsync(new CommandDefinition(
+                sitemapSql,
+                new
+                {
+                    Loc = ArticleSitemapUrl.Build(article.Language, article.UrlName),
+                    LastModified = article.LastUpdatedAt
+                },
+                transaction,
+                cancellationToken: cancellationToken));
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return article;
     }
 
     public async Task<ArticleDto?> UpdateByIdAsync(
