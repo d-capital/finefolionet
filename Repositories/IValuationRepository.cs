@@ -45,4 +45,5 @@ public interface IValuationRepository
     Task RecalculateBroadIndexMetricsAsync(CancellationToken cancellationToken);
     Task UpsertNetIncomeAsync(int assetId, int year, double value);
     Task UpsertFreeCashFlowAsync(int assetId, int year, double value);
+    Task UpsertPriceEarningsAsync(int assetId, int year, double value);
 }

@@ -607,4 +607,14 @@ public class ValuationService : IValuationService
         await _repository.UpsertFreeCashFlowAsync(assetDto.Id, year, value);
         return true;
     }
+
+    public async Task<bool> AddOrUpdatePriceEarningsAsync(string exchange, string ticker, int year, double value)
+    {
+        var assetDto = await _repository.GetAssetDataAsync(exchange, ticker, "en");
+        if (assetDto == null) return false;
+
+        await _repository.UpsertPriceEarningsAsync(assetDto.Id, year, value);
+        return true;
+    }
+    
 }

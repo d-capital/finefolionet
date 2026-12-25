@@ -106,4 +106,21 @@ public class ValuationController : ControllerBase
         return Ok();
     }
 
+    [HttpPost("{exchange}/{ticker}/price-earnings")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PostPriceEarnings(string exchange, string ticker, [FromBody] PriceEarningsUpdateDto dto)
+    {
+        if (dto == null || dto.Year == null || dto.Value == null)
+        {
+            return BadRequest("Year and Value are required.");
+        }
+
+        var result = await _service.AddOrUpdatePriceEarningsAsync(exchange, ticker, dto.Year.Value, dto.Value.Value);
+        if (!result) return NotFound();
+        return Ok();
+    }
+
 }
