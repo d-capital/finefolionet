@@ -27,6 +27,7 @@ public interface IValuationRepository
         CancellationToken cancellationToken);
     Task<IList<NetProfitHistoryDto>> GetNetIncomeHistoryAsync(int assetId);
     Task<IList<FreeCashFlowHistoryDto>> GetFreeCashFlowHistoryAsync(int assetId);
+    Task<IList<PriceEarningsHistoryDto>> GetPriceEarningsHistoryAsync(int assetId);
     Task<IList<AssetLabelDto>> GetAssetLabelsAsync(int assetId);
     Task<IList<AssetDto>> GetAssetsByExchangeAsync(string exchange);
     Task UpdateAssetPriceAsync(int assetId, decimal close, DateTime closeLastUpdated);

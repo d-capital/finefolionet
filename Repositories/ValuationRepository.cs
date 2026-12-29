@@ -196,6 +196,19 @@ public class ValuationRepository : IValuationRepository
         return result.ToList();
     }
 
+    public async Task<IList<PriceEarningsHistoryDto>> GetPriceEarningsHistoryAsync(int assetId)
+    {
+        await using var conn = new NpgsqlConnection(_connectionString);
+        const string sql = @"
+            SELECT year AS Year, value AS Value
+            FROM price_earnings
+            WHERE asset_id = @assetId
+            ORDER BY year;";
+
+        var result = await conn.QueryAsync<PriceEarningsHistoryDto>(sql, new { assetId });
+        return result.AsList();
+    }
+
     public async Task<IList<AssetLabelDto>> GetAssetLabelsAsync(int assetId) 
     { 
         await using var conn = new NpgsqlConnection(_connectionString); 
