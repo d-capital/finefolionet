@@ -11,7 +11,13 @@ public interface IValuationRepository
         CancellationToken cancellationToken);
     Task<AssetDto?> GetAssetDataAsync(string exchange, string ticker, string lang);
     Task<double?> GetAverageBroadIndexPegAsync(string exchange);
+    Task<double?> GetAverageBroadIndexPeAsync(string exchange);
     Task<double?> GetAverageSectorPegAsync(
+        string exchange,
+        string language,
+        string sector,
+        CancellationToken cancellationToken = default);
+    Task<double?> GetAverageSectorPeAsync(
         string exchange,
         string language,
         string sector,
@@ -21,6 +27,7 @@ public interface IValuationRepository
         CancellationToken cancellationToken);
     Task<IList<NetProfitHistoryDto>> GetNetIncomeHistoryAsync(int assetId);
     Task<IList<FreeCashFlowHistoryDto>> GetFreeCashFlowHistoryAsync(int assetId);
+    Task<IList<PriceEarningsHistoryDto>> GetPriceEarningsHistoryAsync(int assetId);
     Task<IList<AssetLabelDto>> GetAssetLabelsAsync(int assetId);
     Task<IList<AssetDto>> GetAssetsByExchangeAsync(string exchange);
     Task UpdateAssetPriceAsync(int assetId, decimal close, DateTime closeLastUpdated);

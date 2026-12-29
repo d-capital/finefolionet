@@ -37,9 +37,11 @@ public class ValuationService : IValuationService
         var assetDto = await _repository.GetAssetDataAsync(exchange, ticker, lang);
 
         var netProfitHistory = null as IEnumerable<NetProfitHistoryDto>;
+        IList<PriceEarningsHistoryDto>? priceEarningsHistory = null;
         if (assetDto != null)
         {
             netProfitHistory = await _repository.GetNetIncomeHistoryAsync(assetDto.Id);
+            priceEarningsHistory = await _repository.GetPriceEarningsHistoryAsync(assetDto.Id);
         }
 
         var assetLabels = null as IEnumerable<AssetLabelDto>;
@@ -120,12 +122,24 @@ public class ValuationService : IValuationService
             (double)stockInfo.Price,
             (double?)stockInfo.PeTtm);
         valuation.Peg = assetDto?.Peg ?? valuation.Peg;
+        valuation.PriceEarningsHistory = priceEarningsHistory;
+        valuation.AverageHistoricPe = priceEarningsHistory is { Count: > 0 }
+            ? priceEarningsHistory
+                .OrderByDescending(item => item.Year)
+                .Take(5)
+                .Average(item => item.Value)
+            : null;
         if (assetDto?.Exchange is not null)
         {
             valuation.AveragePeg = await _repository.GetAverageBroadIndexPegAsync(assetDto.Exchange);
+            valuation.AveragePe = await _repository.GetAverageBroadIndexPeAsync(assetDto.Exchange);
             if (!string.IsNullOrEmpty(sectorLabel))
             {
                 valuation.AverageSectorPeg = await _repository.GetAverageSectorPegAsync(
+                    assetDto.Exchange,
+                    sectorLanguage,
+                    sectorLabel);
+                valuation.AverageSectorPe = await _repository.GetAverageSectorPeAsync(
                     assetDto.Exchange,
                     sectorLanguage,
                     sectorLabel);
