@@ -123,9 +123,14 @@ public class ValuationService : IValuationService
         if (assetDto?.Exchange is not null)
         {
             valuation.AveragePeg = await _repository.GetAverageBroadIndexPegAsync(assetDto.Exchange);
+            valuation.AveragePe = await _repository.GetAverageBroadIndexPeAsync(assetDto.Exchange);
             if (!string.IsNullOrEmpty(sectorLabel))
             {
                 valuation.AverageSectorPeg = await _repository.GetAverageSectorPegAsync(
+                    assetDto.Exchange,
+                    sectorLanguage,
+                    sectorLabel);
+                valuation.AverageSectorPe = await _repository.GetAverageSectorPeAsync(
                     assetDto.Exchange,
                     sectorLanguage,
                     sectorLabel);

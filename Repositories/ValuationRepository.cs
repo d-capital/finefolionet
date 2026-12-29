@@ -80,6 +80,21 @@ public class ValuationRepository : IValuationRepository
         return await conn.QueryFirstOrDefaultAsync<double?>(sql, new { exchange });
     }
 
+    public async Task<double?> GetAverageBroadIndexPeAsync(string exchange)
+    {
+        await using var conn = new NpgsqlConnection(_connectionString);
+        const string sql = @"
+            SELECT average_pe
+            FROM broad_index_pe_average
+            WHERE market = CASE
+                WHEN upper(@exchange) IN ('NYSE', 'NASDAQ') THEN 'US'
+                WHEN upper(@exchange) = 'MOEX' THEN 'MOEX'
+                ELSE NULL
+            END;";
+
+        return await conn.QueryFirstOrDefaultAsync<double?>(sql, new { exchange });
+    }
+
     public async Task<double?> GetAverageSectorPegAsync(
         string exchange,
         string language,
@@ -90,6 +105,31 @@ public class ValuationRepository : IValuationRepository
         const string sql = @"
             SELECT average_peg
             FROM sector_peg_average
+            WHERE market = CASE
+                WHEN upper(@exchange) IN ('NYSE', 'NASDAQ') THEN 'US'
+                WHEN upper(@exchange) = 'MOEX' THEN 'MOEX'
+                ELSE NULL
+            END
+              AND language = @language
+              AND sector = @sector;";
+
+        var command = new CommandDefinition(
+            sql,
+            new { exchange, language, sector },
+            cancellationToken: cancellationToken);
+        return await conn.QueryFirstOrDefaultAsync<double?>(command);
+    }
+
+    public async Task<double?> GetAverageSectorPeAsync(
+        string exchange,
+        string language,
+        string sector,
+        CancellationToken cancellationToken = default)
+    {
+        await using var conn = new NpgsqlConnection(_connectionString);
+        const string sql = @"
+            SELECT average_pe
+            FROM sector_pe_average
             WHERE market = CASE
                 WHEN upper(@exchange) IN ('NYSE', 'NASDAQ') THEN 'US'
                 WHEN upper(@exchange) = 'MOEX' THEN 'MOEX'
@@ -410,6 +450,68 @@ public class ValuationRepository : IValuationRepository
 
         await conn.ExecuteAsync(new CommandDefinition(
             sectorAverageSql,
+            transaction: transaction,
+            cancellationToken: cancellationToken));
+
+        const string peAverageSql = @"
+            INSERT INTO broad_index_pe_average (market, average_pe, calculated_at)
+            SELECT
+                markets.market,
+                AVG(asset.price_earnings_ttm),
+                now()
+            FROM (VALUES ('US'), ('MOEX')) AS markets(market)
+            LEFT JOIN asset
+                ON asset.is_broad_index_part = TRUE
+               AND asset.price_earnings_ttm IS NOT NULL
+               AND (
+                    (markets.market = 'US' AND upper(asset.exchange) IN ('NYSE', 'NASDAQ'))
+                    OR (markets.market = 'MOEX' AND upper(asset.exchange) = 'MOEX')
+               )
+            GROUP BY markets.market
+            ON CONFLICT (market)
+            DO UPDATE SET
+                average_pe = EXCLUDED.average_pe,
+                calculated_at = EXCLUDED.calculated_at;";
+
+        await conn.ExecuteAsync(new CommandDefinition(
+            peAverageSql,
+            transaction: transaction,
+            cancellationToken: cancellationToken));
+
+        const string sectorPeAverageSql = @"
+            DELETE FROM sector_pe_average;
+
+            WITH sector_labels AS (
+                SELECT DISTINCT
+                    CASE
+                        WHEN upper(asset.exchange) IN ('NYSE', 'NASDAQ') THEN 'US'
+                        WHEN upper(asset.exchange) = 'MOEX' THEN 'MOEX'
+                    END AS market,
+                    asset.id AS asset_id,
+                    asset_label.language,
+                    asset_label.value AS sector
+                FROM asset
+                JOIN asset_label ON asset_label.asset_id = asset.id
+                WHERE asset.is_broad_index_part = TRUE
+                  AND asset_label.label = 'sector'
+                  AND asset_label.value IS NOT NULL
+                  AND asset_label.value <> ''
+            )
+            INSERT INTO sector_pe_average (market, language, sector, average_pe, calculated_at)
+            SELECT
+                sector_labels.market,
+                sector_labels.language,
+                sector_labels.sector,
+                AVG(asset.price_earnings_ttm),
+                now()
+            FROM sector_labels
+            JOIN asset ON asset.id = sector_labels.asset_id
+            WHERE sector_labels.market IS NOT NULL
+              AND asset.price_earnings_ttm IS NOT NULL
+            GROUP BY sector_labels.market, sector_labels.language, sector_labels.sector;";
+
+        await conn.ExecuteAsync(new CommandDefinition(
+            sectorPeAverageSql,
             transaction: transaction,
             cancellationToken: cancellationToken));
         await transaction.CommitAsync(cancellationToken);

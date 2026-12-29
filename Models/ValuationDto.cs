@@ -12,4 +12,6 @@ public class ValuationDto
     public double? Peg { get; set; }
     public double? AveragePeg { get; set; }
     public double? AverageSectorPeg { get; set; }
+    public double? AveragePe { get; set; }
+    public double? AverageSectorPe { get; set; }
 }
